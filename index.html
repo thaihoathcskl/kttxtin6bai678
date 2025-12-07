@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Tra Tin Học 6 - Mạng & Internet</title>
+    
+    <!-- React & Tailwind -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; overflow: hidden; transition: all 0.3s ease; }
+        .font-header { font-family: 'Orbitron', sans-serif; }
+        .font-code { font-family: 'JetBrains Mono', monospace; }
+        
+        .scanline {
+            position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.05) 51%);
+            background-size: 100% 4px; opacity: 0.3;
+        }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .option-card { transition: all 0.2s; cursor: pointer; }
+        .option-card:hover { transform: translateX(5px); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.4); border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="env,react">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS ---
+        const Icon = ({ d, className }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d={d}/></svg>;
+        const Icons = {
+            User: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+            School: "M3 21h18 M5 21V7l8-4 8 4v14 M8 21v-9a4 4 0 0 1 8 0v9",
+            Check: "M20 6L9 17l-5-5",
+            X: "M18 6L6 18M6 6l12 12",
+            Settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z",
+            List: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+            Trash: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+            Sun: "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z",
+            Moon: "M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z",
+            Globe: "M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z M12 2a10 10 0 1 0 0 20", // For WWW
+            Search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z", // For Search
+            Mail: "M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z M22 6l-10 7L2 6", // For Email
+            Book: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"
+        };
+
+        // --- KNOWLEDGE DATA (Tin học 6: Bài 6, 7, 8) ---
+        const KNOWLEDGE_DATA = [
+            { title: "Bài 6: Mạng thông tin toàn cầu", items: [
+                "WWW (World Wide Web): Mạng thông tin toàn cầu, liên kết các website.",
+                "Webpage (Trang siêu văn bản): Tích hợp văn bản, hình ảnh, âm thanh, liên kết.",
+                "Website: Tập hợp các trang web liên quan. Trang chủ là trang đầu tiên.",
+                "Trình duyệt web: Phần mềm truy cập web (Chrome, Cốc Cốc, Firefox...)."
+            ]},
+            { title: "Bài 7: Tìm kiếm thông tin", items: [
+                "Máy tìm kiếm (Search Engine): Website tìm kiếm (Google, Bing...).",
+                "Từ khóa (Keyword): Từ liên quan nội dung cần tìm.",
+                "Kỹ thuật: Dùng ngoặc kép \"\" để tìm chính xác cụm từ.",
+                "Kết quả: Danh sách liên kết đến các trang web chứa từ khóa."
+            ]},
+            { title: "Bài 8: Thư điện tử", items: [
+                "Cấu trúc: <tên đăng nhập>@<tên máy chủ> (VD: hocsinh@gmail.com).",
+                "Ưu điểm: Nhanh, rẻ, gửi nhiều người, kèm tệp tin.",
+                "Nhược điểm: Cần mạng, nguy cơ virus, thư rác, lừa đảo.",
+                "Thao tác: Đăng ký, Đăng nhập, Soạn, Gửi, Đăng xuất."
+            ]}
+        ];
+
+        // --- QUESTION BANK (30 Câu) ---
+        const QUESTION_BANK = [
+            // Bài 6 (10 câu)
+            { q: "\"WWW\" là viết tắt của cụm từ nào?", options: ["World Wide Web", "World Web Wide", "Wide World Web", "Web World Wide"], a: "World Wide Web" },
+            { q: "Trang web được mở ra đầu tiên khi truy cập vào một website gọi là gì?", options: ["Trang liên kết", "Trang chủ", "Trang web tĩnh", "Trang web động"], a: "Trang chủ" },
+            { q: "Tập hợp các trang web liên quan được truy cập thông qua một địa chỉ gọi là:", options: ["Trình duyệt", "Website", "Trang chủ", "Mạng xã hội"], a: "Website" },
+            { q: "Phần mềm nào dưới đây không phải là trình duyệt web?", options: ["Google Chrome", "Cốc Cốc", "Microsoft Word", "Mozilla Firefox"], a: "Microsoft Word" },
+            { q: "Siêu văn bản là gì?", options: ["Văn bản tích hợp đa phương tiện & liên kết", "Chỉ chứa chữ", "Chỉ chứa hình", "Văn bản dài"], a: "Văn bản tích hợp đa phương tiện & liên kết" },
+            { q: "Để truy cập một trang web, ta cần nhập địa chỉ của nó vào đâu?", options: ["Thanh địa chỉ", "Thanh trạng thái", "Thanh tiêu đề", "Thanh công cụ"], a: "Thanh địa chỉ" },
+            { q: "Địa chỉ nào sau đây là địa chỉ của một website?", options: ["https://www.google.com", "hanoi@edu", "Nguyen Van A", "C:\\TaiLieu"], a: "https://www.google.com" },
+            { q: "Biểu tượng con trỏ chuột chuyển thành hình gì khi di chuyển vào liên kết?", options: ["Hình mũi tên", "Hình bàn tay", "Hình đồng hồ cát", "Hình chữ I"], a: "Hình bàn tay" },
+            { q: "Phát biểu nào sau đây là sai?", options: ["Mỗi website chỉ có 1 trang duy nhất", "Website là tập hợp trang web", "Trình duyệt giúp xem web", "WWW là mạng thông tin toàn cầu"], a: "Mỗi website chỉ có 1 trang duy nhất" },
+            { q: "Nội dung trên các trang web có thể bao gồm:", options: ["Tất cả đáp án", "Văn bản, hình ảnh", "Âm thanh, video", "Liên kết"], a: "Tất cả đáp án" },
+
+            // Bài 7 (10 câu)
+            { q: "Máy tìm kiếm là gì?", options: ["Website giúp tìm kiếm thông tin", "Máy tính tìm đồ vật", "Phần mềm soạn thảo", "Thiết bị Wifi"], a: "Website giúp tìm kiếm thông tin" },
+            { q: "Đâu là địa chỉ của một máy tìm kiếm phổ biến?", options: ["www.google.com", "www.vtv.vn", "www.hanoi.edu.vn", "www.facebook.com"], a: "www.google.com" },
+            { q: "Từ khóa (Keyword) trong tìm kiếm thông tin là gì?", options: ["Mật khẩu đăng nhập", "Từ/cụm từ liên quan nội dung cần tìm", "Tên máy tìm kiếm", "Địa chỉ trang web"], a: "Từ/cụm từ liên quan nội dung cần tìm" },
+            { q: "Để tìm kiếm chính xác một cụm từ, ta đặt cụm từ đó trong cặp dấu nào?", options: ["Ngoặc đơn ( )", "Ngoặc vuông [ ]", "Ngoặc kép \" \"", "Dấu nháy đơn ' '"], a: "Ngoặc kép \" \"" },
+            { q: "Kết quả trả về của máy tìm kiếm thường là gì?", options: ["Một văn bản duy nhất", "Danh sách liên kết đến các trang web chứa từ khóa", "Một hình ảnh duy nhất", "Một video clip"], a: "Danh sách liên kết đến các trang web chứa từ khóa" },
+            { q: "Muốn tìm thông tin về \"Lịch sử Việt Nam\", từ khóa nào cho kết quả rộng nhất?", options: ["\"Lịch sử Việt Nam\"", "Lịch sử Việt Nam", "Lịch + sử + Việt + Nam", "Lịch sử + \"Việt Nam\""], a: "Lịch sử Việt Nam" }, // Không ngoặc kép là rộng nhất
+            { q: "Thông tin tìm được trên Internet:", options: ["Luôn chính xác tuyệt đối", "Không bao giờ chính xác", "Cần được kiểm chứng từ nhiều nguồn", "Chỉ tin trang tiếng Anh"], a: "Cần được kiểm chứng từ nhiều nguồn" },
+            { q: "Ngoài tìm kiếm trang web, Google còn cho phép tìm kiếm theo:", options: ["Hình ảnh", "Video", "Tin tức", "Tất cả các đáp án trên"], a: "Tất cả các đáp án trên" },
+            { q: "Bước đầu tiên khi tìm kiếm thông tin là gì?", options: ["Gõ từ khóa", "Truy cập máy tìm kiếm", "Nhấn Enter", "Chọn kết quả"], a: "Truy cập máy tìm kiếm" },
+            { q: "Tại sao cần lựa chọn từ khóa phù hợp?", options: ["Để máy tính không hỏng", "Để tìm thông tin nhanh và sát nhu cầu nhất", "Để không bị virus", "Để tiết kiệm điện"], a: "Để tìm thông tin nhanh và sát nhu cầu nhất" },
+
+            // Bài 8 (10 câu)
+            { q: "Cấu trúc của một địa chỉ thư điện tử là:", options: ["<Tên đăng nhập>@<máy chủ>", "<máy chủ>@<tên>", "<tên><máy chủ>", "<tên>.@.<máy chủ>"], a: "<Tên đăng nhập>@<máy chủ>" },
+            { q: "Ký tự nào bắt buộc phải có trong một địa chỉ email?", options: ["#", "&", "@", "$"], a: "@" },
+            { q: "Đâu là ưu điểm của thư điện tử?", options: ["Chi phí thấp, gửi nhanh", "Gửi kèm tệp tin", "Gửi cho nhiều người cùng lúc", "Tất cả các đáp án trên"], a: "Tất cả các đáp án trên" },
+            { q: "Trong email hocsinhgioi@gmail.com, phần gmail.com là:", options: ["Tên đăng nhập", "Địa chỉ máy chủ thư điện tử", "Mật khẩu", "Họ tên người dùng"], a: "Địa chỉ máy chủ thư điện tử" },
+            { q: "Để gửi thư điện tử, người gửi cần biết gì của người nhận?", options: ["Số điện thoại", "Địa chỉ nhà", "Địa chỉ thư điện tử", "Tài khoản Facebook"], a: "Địa chỉ thư điện tử" },
+            { q: "Khối lớp 6 có thể sử dụng dịch vụ thư điện tử nào?", options: ["Chỉ Gmail", "Chỉ Yahoo", "Chỉ Outlook", "Nhiều nhà cung cấp (Gmail, Yahoo...)"], a: "Nhiều nhà cung cấp (Gmail, Yahoo...)" },
+            { q: "Thư rác (Spam) là gì?", options: ["Thư quan trọng", "Thư quảng cáo, lừa đảo gửi hàng loạt", "Thư đã đọc", "Thư nháp"], a: "Thư quảng cáo, lừa đảo gửi hàng loạt" },
+            { q: "Khi nhận được thư từ người lạ có đính kèm tệp tin, em nên làm gì?", options: ["Mở xem ngay", "Tải về ngay", "Cảnh giác, không mở vì có thể chứa virus", "Chuyển tiếp cho bạn bè"], a: "Cảnh giác, không mở vì có thể chứa virus" },
+            { q: "Để đăng nhập vào hộp thư điện tử, em cần nhập:", options: ["Họ tên và ngày sinh", "Tên đăng nhập và mật khẩu", "SĐT và địa chỉ", "Tên trường lớp"], a: "Tên đăng nhập và mật khẩu" },
+            { q: "Sau khi dùng xong email trên máy công cộng, em cần làm gì?", options: ["Tắt màn hình", "Đăng xuất (Sign out)", "Để nguyên", "Đóng trình duyệt là đủ"], a: "Đăng xuất (Sign out)" },
+        ];
+
+        // --- STORAGE ---
+        const STORAGE_KEY = 'tinhoc6_scores_final';
+        const saveScore = (name, cls, score) => {
+            try {
+                const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                history.unshift({ id: Date.now(), name, cls, score, date: new Date().toLocaleString() });
+                if(history.length > 100) history.pop();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                return history;
+            } catch(e) { return []; }
+        };
+
+        // --- THEMES ---
+        const THEMES = {
+            dark: { bg: 'bg-slate-900', text: 'text-gray-100', panel: 'bg-slate-800', border: 'border-slate-600', accent: 'text-blue-400', btn: 'bg-blue-600 hover:bg-blue-500' },
+            light: { bg: 'bg-blue-50', text: 'text-gray-800', panel: 'bg-white', border: 'border-blue-200', accent: 'text-blue-700', btn: 'bg-blue-600 hover:bg-blue-500' },
+        };
+        const TEXT_COLORS = { white: 'text-white', black: 'text-black', yellow: 'text-yellow-400', green: 'text-green-400' };
+        const BG_COLORS = { slate: 'bg-slate-900', blue: 'bg-blue-900', gray: 'bg-gray-100', zinc: 'bg-zinc-900' };
+
+        // --- APP ---
+        function App() {
+            // Settings
+            const [darkMode, setDarkMode] = useState(true);
+            const [brightness, setBrightness] = useState(100);
+            const [customTxtColor, setCustomTxtColor] = useState('white');
+            const [customBg, setCustomBg] = useState('slate');
+            const [showSettings, setShowSettings] = useState(false);
+
+            // App State
+            const [screen, setScreen] = useState('login');
+            const [user, setUser] = useState({ name: '', class: '' });
+            const [testQuestions, setTestQuestions] = useState([]);
+            const [currentQ, setCurrentQ] = useState(0);
+            const [answers, setAnswers] = useState({});
+            const [score, setScore] = useState(0);
+
+            const theme = darkMode ? THEMES.dark : THEMES.light;
+            const activeBg = darkMode ? BG_COLORS[customBg] : (customBg === 'gray' ? 'bg-gray-100' : 'bg-white');
+            const activeTxt = TEXT_COLORS[customTxtColor];
+
+            // --- LOGIC ---
+            const handleLogin = (e) => {
+                e.preventDefault();
+                if(user.name && user.class) setScreen('review');
+            };
+
+            const startTest = () => {
+                const randomSet = QUESTION_BANK.sort(() => 0.5 - Math.random()).slice(0, 10);
+                setTestQuestions(randomSet);
+                setCurrentQ(0);
+                setAnswers({});
+                setScreen('test');
+            };
+
+            const handleAnswer = (opt) => {
+                setAnswers(prev => ({...prev, [currentQ]: opt}));
+            };
+
+            const navigateQ = (idx) => setCurrentQ(idx);
+
+            const submitTest = () => {
+                if(!confirm("Nộp bài và xem điểm?")) return;
+                let s = 0;
+                testQuestions.forEach((q, i) => {
+                    if(answers[i] === q.a) s++;
+                });
+                setScore(s);
+                saveScore(user.name, user.class, s);
+                if(s >= 8) confetti();
+                setScreen('result');
+            };
+
+            // --- VIEWS ---
+
+            // 1. LOGIN
+            if(screen === 'login') return (
+                <div className={`h-screen w-screen flex items-center justify-center ${activeBg} ${theme.text} relative overflow-hidden`} style={{filter: `brightness(${brightness}%)`}}>
+                    <div className="scanline"></div>
+                    <div className={`p-8 rounded-2xl border-2 ${theme.border} ${theme.panel} shadow-2xl w-96 z-10 fade-in`}>
+                        <div className="flex justify-center mb-4"><div className="w-16 h-16 rounded-full bg-blue-900/50 flex items-center justify-center border-2 border-blue-500"><Icon d={Icons.User} className="w-8 h-8 text-blue-400"/></div></div>
+                        <h1 className="font-header text-2xl text-center mb-2 font-bold text-blue-500 tracking-wider">TIN HỌC 6</h1>
+                        <p className="text-center text-xs opacity-70 mb-6">KIỂM TRA THƯỜNG XUYÊN</p>
+                        <form onSubmit={handleLogin} className="space-y-4">
+                            <input required type="text" className="w-full bg-black/20 border border-gray-500 rounded-lg py-2.5 pl-3 outline-none focus:border-blue-500" placeholder="Họ tên..." onChange={e=>setUser({...user, name: e.target.value})}/>
+                            <input required type="text" className="w-full bg-black/20 border border-gray-500 rounded-lg py-2.5 pl-3 outline-none focus:border-blue-500" placeholder="Lớp..." onChange={e=>setUser({...user, class: e.target.value})}/>
+                            <button type="submit" className={`w-full ${theme.btn} text-white font-bold py-3 rounded-lg shadow-lg mt-4`}>VÀO ÔN TẬP</button>
+                        </form>
+                    </div>
+                    <div className="absolute top-4 right-4"><button onClick={()=>setShowSettings(!showSettings)} className="p-2 bg-black/20 rounded-full hover:bg-black/40"><Icon d={Icons.Settings} className="w-6 h-6"/></button></div>
+                    {showSettings && <SettingsMenu darkMode={darkMode} setDarkMode={setDarkMode} brightness={brightness} setBrightness={setBrightness} setCustomBg={setCustomBg} setCustomTxtColor={setCustomTxtColor} />}
+                </div>
+            );
+
+            // 2. REVIEW
+            if(screen === 'review') return (
+                <div className={`h-screen w-screen flex flex-col ${activeBg} ${theme.text} relative overflow-hidden`} style={{filter: `brightness(${brightness}%)`}}>
+                    <div className="scanline"></div>
+                    <div className="flex-1 overflow-y-auto p-8 z-10">
+                        <div className={`max-w-4xl mx-auto ${theme.panel} border ${theme.border} rounded-2xl p-8 shadow-2xl fade-in`}>
+                            <h1 className={`text-3xl font-header font-bold mb-6 text-center ${theme.accent}`}>TÓM TẮT KIẾN THỨC</h1>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                {KNOWLEDGE_DATA.map((section, idx) => (
+                                    <div key={idx}>
+                                        <h3 className="font-bold text-lg mb-3 text-yellow-500 border-b border-gray-600 pb-2">{section.title}</h3>
+                                        <ul className="space-y-2 text-sm">{section.items.map((item, i) => <li key={i} className="flex gap-2 items-start opacity-90"><Icon d={Icons.Check} className="w-4 h-4 text-green-500 mt-0.5 shrink-0"/><span>{item}</span></li>)}</ul>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-10 text-center">
+                                <p className="mb-4 italic opacity-70">Bấm nút dưới để bắt đầu làm bài (10 câu).</p>
+                                <button onClick={startTest} className={`px-10 py-4 ${theme.btn} text-white font-bold text-xl rounded-xl shadow-lg animate-bounce`}>BẮT ĐẦU KIỂM TRA</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            // 3. TEST
+            if(screen === 'test') {
+                const q = testQuestions[currentQ];
+                return (
+                    <div className={`h-screen w-screen flex flex-col ${activeBg} ${theme.text} relative ${activeTxt}`} style={{filter: `brightness(${brightness}%)`}}>
+                        <div className="scanline"></div>
+                        <header className={`h-20 flex justify-between items-center px-8 border-b ${theme.border} ${theme.panel} z-20 shrink-0`}>
+                            <div>
+                                <h1 className={`font-header text-2xl font-bold ${theme.accent}`}>BÀI KIỂM TRA TIN HỌC 6</h1>
+                                <div className="text-xs opacity-70 font-mono mt-1">Học sinh: {user.name} - Lớp: {user.class}</div>
+                            </div>
+                            <div className="flex gap-2">
+                                {testQuestions.map((_, i) => (
+                                    <button key={i} onClick={()=>navigateQ(i)} className={`w-8 h-8 rounded font-bold text-xs border transition-all ${currentQ===i ? 'bg-white text-black scale-110' : answers[i] ? `${theme.btn} text-white` : 'border-gray-600 opacity-50 hover:opacity-100'}`}>
+                                        {i+1}
+                                    </button>
+                                ))}
+                            </div>
+                            <button onClick={submitTest} className="px-6 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded shadow-lg ml-4">NỘP BÀI</button>
+                        </header>
+                        <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto z-10">
+                            <div className={`w-full max-w-3xl ${theme.panel} border-2 ${theme.border} rounded-2xl p-10 shadow-2xl slide-in`}>
+                                <div className="mb-6"><span className="text-xs font-bold px-3 py-1 bg-gray-700 rounded text-white mb-2 inline-block">Câu {currentQ+1} / 10</span><h2 className="text-2xl font-medium leading-relaxed">{q.q}</h2></div>
+                                <div className="grid grid-cols-1 gap-4">
+                                    {q.options.map((opt, idx) => (
+                                        <button key={idx} onClick={() => handleAnswer(opt)} className={`option-card p-4 rounded-xl border text-left transition-all relative overflow-hidden group ${answers[currentQ] === opt ? 'selected bg-blue-500/20 border-blue-500' : `border-gray-600 hover:border-gray-400`}`}>
+                                            <span className="font-bold mr-4 opacity-50">{String.fromCharCode(65+idx)}.</span><span className="text-lg">{opt}</span>
+                                            {answers[currentQ] === opt && <div className="absolute right-4 top-1/2 -translate-y-1/2 text-blue-400"><Icon d={Icons.Check} className="w-6 h-6"/></div>}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="mt-10 flex justify-between">
+                                    <button onClick={()=>setCurrentQ(Math.max(0, currentQ-1))} disabled={currentQ===0} className="px-6 py-3 border border-gray-500 rounded hover:bg-white/10 disabled:opacity-30 font-bold">Câu trước</button>
+                                    {currentQ < 9 ? <button onClick={()=>setCurrentQ(currentQ+1)} className={`px-8 py-3 ${theme.btn} text-white rounded font-bold shadow-lg`}>Câu sau</button> : <button onClick={submitTest} className="px-8 py-3 bg-red-600 hover:bg-red-500 text-white rounded font-bold shadow-lg">Hoàn thành</button>}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if(screen === 'result') {
+                const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                return (
+                    <div className={`h-screen w-screen flex flex-col items-center justify-center ${activeBg} ${theme.text} overflow-y-auto p-8 relative ${activeTxt}`} style={{filter: `brightness(${brightness}%)`}}>
+                        <div className={`max-w-4xl w-full ${theme.panel} border-2 ${theme.border} rounded-3xl p-8 shadow-2xl fade-in flex flex-col max-h-[90vh]`}>
+                            <h1 className={`font-header text-4xl text-center mb-4 font-bold ${theme.accent}`}>KẾT QUẢ BÀI LÀM</h1>
+                            <div className="text-center mb-8 border-b border-gray-600 pb-4">
+                                <span className="text-2xl font-bold block mb-2">{user.name} - {user.class}</span>
+                                <div className="text-8xl font-black mt-2 text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 to-yellow-600 drop-shadow-sm">{score}/10</div>
+                            </div>
+                            <div className="flex-1 overflow-hidden flex flex-col md:flex-row gap-6">
+                                <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar border-r border-gray-600">
+                                    <h3 className="font-bold mb-3 uppercase opacity-70 text-sm">Chi tiết bài làm</h3>
+                                    <div className="space-y-3">
+                                        {testQuestions.map((q, i) => {
+                                            const uAns = answers[i];
+                                            const isCorrect = uAns === q.a;
+                                            return (
+                                                <div key={i} className={`p-3 rounded border ${isCorrect ? 'border-green-500/30 bg-green-900/10' : 'border-red-500/30 bg-red-900/10'} flex justify-between items-center`}>
+                                                    <div className="flex-1"><div className="font-bold text-sm mb-1">Câu {i+1}: {q.q}</div><div className="flex justify-between items-center"><span className={`text-xs ${isCorrect ? 'text-green-400' : 'text-red-400'}`}>Chọn: {uAns || "Trống"}</span>{!isCorrect && <span className="text-xs text-yellow-500">Đ/a: {q.a}</span>}</div></div>
+                                                    <div className={`font-bold ml-4 ${isCorrect?'text-green-500':'text-red-500'}`}>{isCorrect ? "+1" : "0"}</div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                                <div className="w-80 flex flex-col">
+                                    <h3 className="font-bold mb-3 uppercase opacity-70 text-sm">Lịch sử thi</h3>
+                                    <div className="flex-1 overflow-y-auto pr-2 text-xs space-y-1 opacity-90 bg-black/20 p-2 rounded border border-gray-600">
+                                        {history.slice(0,15).map((h,k)=>(
+                                            <div key={k} className="flex justify-between border-b border-gray-700/50 pb-2 mb-2">
+                                                <div><div className="font-bold text-cyan-300">{h.name}</div><div className="opacity-50">{h.cls}</div></div>
+                                                <div className="font-bold text-yellow-500 text-lg">{h.score}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-4 pt-4 border-t border-gray-700 flex flex-col gap-2">
+                                        <button onClick={()=>window.location.reload()} className={`w-full py-3 ${theme.btn} rounded-lg font-bold shadow transition`}>THI LẠI</button>
+                                        <button onClick={()=>{if(confirm("Xóa toàn bộ dữ liệu?")){localStorage.removeItem(STORAGE_KEY); alert("Đã xóa"); window.location.reload();}}} className="text-xs text-red-500 hover:text-red-400 text-center mt-2">Xóa dữ liệu (Admin)</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+            return null;
+        }
+
+        const SettingsMenu = ({ darkMode, setDarkMode, brightness, setBrightness, setCustomBg, setCustomTxtColor }) => (
+            <div className="bg-slate-900 border border-slate-600 p-4 rounded-xl shadow-2xl w-64 text-white text-sm absolute right-0 top-12 z-50 fade-in">
+                <h3 className="font-bold mb-3 uppercase text-gray-500">Cài đặt</h3>
+                <div className="mb-4 flex justify-between items-center"><span>Giao diện</span><button onClick={()=>setDarkMode(!darkMode)} className="p-1 rounded bg-gray-700"><Icon d={darkMode?Icons.Sun:Icons.Moon} className="w-4 h-4"/></button></div>
+                <div className="mb-4"><span>Độ sáng {brightness}%</span><input type="range" min="50" max="150" value={brightness} onChange={e=>setBrightness(e.target.value)} className="w-full h-2 bg-gray-600 rounded cursor-pointer"/></div>
+                <div className="mb-4"><span>Màu nền</span><div className="flex gap-2 mt-1">{Object.keys(BG_COLORS).map(k => <button key={k} onClick={()=>setCustomBg(k)} className={`w-6 h-6 rounded-full border border-gray-500 ${BG_COLORS[k]}`}></button>)}</div></div>
+                <div><span>Màu chữ</span><div className="flex gap-2 mt-1">{Object.keys(TEXT_COLORS).map(k => <button key={k} onClick={()=>setCustomTxtColor(k)} className={`w-6 h-6 rounded-full border border-gray-500 bg-black flex items-center justify-center font-bold ${TEXT_COLORS[k]}`}>A</button>)}</div></div>
+            </div>
+        );
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
